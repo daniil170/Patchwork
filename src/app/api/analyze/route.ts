@@ -1,20 +1,30 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runStaticAnalysis } from "@/lib/analyzer";
-import { enrichFindingsWithGemini } from "@/lib/gemini";
+import { getDemoScenarioById } from "@/lib/demo-scenarios";
+import { enrichAuditWithGemini } from "@/lib/gemini";
 
-const AnalyzeRequestSchema = z.object({
-  files: z
-    .array(
-      z.object({
-        path: z.string().min(1),
-        content: z.string(),
-      })
-    )
-    .min(1, "At least one file is required"),
-  scenarioName: z.string().optional(),
-  includeAiInsights: z.boolean().optional().default(true),
-});
+const AnalyzeRequestSchema = z
+  .object({
+    scenarioId: z.string().min(1).optional(),
+    scenarioName: z.string().optional(),
+    includeAiInsights: z.boolean().optional().default(true),
+    files: z
+      .array(
+        z.object({
+          id: z.string().optional(),
+          path: z.string().min(1),
+          content: z.string(),
+        })
+      )
+      .optional(),
+  })
+  .refine(
+    (data) => Boolean(data.scenarioId) || Boolean(data.files && data.files.length > 0),
+    {
+      message: "Provide either scenarioId or a non-empty files array",
+    }
+  );
 
 export async function POST(request: Request) {
   try {
@@ -31,22 +41,39 @@ export async function POST(request: Request) {
       );
     }
 
-    const baseResult = runStaticAnalysis(
-      parsed.data.files,
-      parsed.data.scenarioName
-    );
+    const scenario = parsed.data.scenarioId
+      ? getDemoScenarioById(parsed.data.scenarioId)
+      : undefined;
 
-    if (!parsed.data.includeAiInsights) {
-      return NextResponse.json(baseResult);
+    if (parsed.data.scenarioId && !scenario && (!parsed.data.files || parsed.data.files.length === 0)) {
+      return NextResponse.json(
+        { error: `Unknown scenarioId: ${parsed.data.scenarioId}` },
+        { status: 404 }
+      );
     }
 
-    const enriched = await enrichFindingsWithGemini(baseResult.findings);
-    return NextResponse.json({
-      ...baseResult,
-      findings: enriched.findings,
-      usedGemini: enriched.usedGemini,
-      model: enriched.model,
+    const inputFiles =
+      parsed.data.files && parsed.data.files.length > 0
+        ? parsed.data.files
+        : scenario!.files.map((f) => ({
+            id: f.id,
+            path: f.path,
+            content: f.content,
+          }));
+
+    const baseResult = runStaticAnalysis(inputFiles, {
+      auditId: `audit-${Date.now()}`,
+      analyzedAt: new Date().toISOString(),
+      scenarioId: scenario?.id ?? parsed.data.scenarioId,
+      scenarioName: parsed.data.scenarioName ?? scenario?.title,
     });
+
+    const finalResult = await enrichAuditWithGemini(baseResult, {
+      scenario,
+      includeAiInsights: parsed.data.includeAiInsights,
+    });
+
+    return NextResponse.json(finalResult);
   } catch {
     return NextResponse.json(
       { error: "Failed to process audit request" },

@@ -1,8 +1,8 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import type { SecurityStatus } from "@/types/patchwork";
+import type { SecuritySeverity, SecurityStatus } from "@/types/patchwork";
 
-export type BadgeTone = SecurityStatus | "neutral";
+export type BadgeTone = SecurityStatus | SecuritySeverity | "neutral";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone?: BadgeTone;
@@ -12,6 +12,8 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 const toneStyles: Record<BadgeTone, string> = {
   neutral:
     "bg-[var(--pw-bg-subtle)] text-[var(--pw-text-secondary)] border-[var(--pw-border)]",
+  info:
+    "bg-[var(--pw-bg-subtle)] text-[var(--pw-text)] border-[var(--pw-border-strong)]",
   critical:
     "bg-[var(--pw-critical-bg)] text-[var(--pw-critical)] border-[var(--pw-critical-border)]",
   warning:
@@ -24,6 +26,7 @@ const toneStyles: Record<BadgeTone, string> = {
 
 const dotColors: Record<BadgeTone, string> = {
   neutral: "bg-[var(--pw-text-tertiary)]",
+  info: "bg-[var(--pw-text-secondary)]",
   critical: "bg-[var(--pw-critical)]",
   warning: "bg-[var(--pw-warning)]",
   safe: "bg-[var(--pw-safe)]",

@@ -1,6 +1,8 @@
-export type SecuritySeverity = "critical" | "warning" | "safe";
+export type SecuritySeverity = "critical" | "warning" | "info";
 
 export type SecurityStatus = "critical" | "warning" | "safe" | "patched";
+
+export type AiMode = "gemini" | "fallback";
 
 export type VulnerabilityCategory =
   | "secret-leak"
@@ -8,9 +10,9 @@ export type VulnerabilityCategory =
   | "code-injection"
   | "sql-injection"
   | "cors-misconfig"
+  | "tls-misconfig"
+  | "missing-validation"
   | "circular-dependency"
-  | "prototype-pollution"
-  | "insecure-auth"
   | "architecture";
 
 export type SupportedLanguage =
@@ -40,21 +42,6 @@ export interface CodeLocation {
   snippet: string;
 }
 
-export interface VulnerabilityFinding {
-  id: string;
-  ruleId: string;
-  title: string;
-  category: VulnerabilityCategory;
-  severity: SecuritySeverity;
-  location: CodeLocation;
-  message: string;
-  deterministicEvidence: string;
-  blastRadiusFileIds: string[];
-  aiExplanation?: string;
-  aiImpactSummary?: string;
-  patch?: CodePatch;
-}
-
 export interface DiffLine {
   type: "context" | "removed" | "added";
   content: string;
@@ -73,10 +60,26 @@ export interface CodePatch {
   patchedCode: string;
   diffLines: DiffLine[];
   applied?: boolean;
-  source: "gemini" | "fallback";
+  source: AiMode;
 }
 
-export interface GraphNodeData {
+export interface VulnerabilityFinding {
+  id: string;
+  ruleId: string;
+  title: string;
+  category: VulnerabilityCategory;
+  severity: SecuritySeverity;
+  location: CodeLocation;
+  message: string;
+  deterministicEvidence: string;
+  blastRadiusFileIds: string[];
+  blastRadiusCount: number;
+  aiExplanation?: string;
+  aiImpactSummary?: string;
+  patch?: CodePatch;
+}
+
+export interface GraphNodeData extends Record<string, unknown> {
   fileId: string;
   label: string;
   filePath: string;
@@ -84,9 +87,12 @@ export interface GraphNodeData {
   findingCount: number;
   criticalCount: number;
   warningCount: number;
+  infoCount: number;
   inDegree: number;
   outDegree: number;
   blastRadiusScore: number;
+  blastRadiusFileIds: string[];
+  dependsOnFileIds: string[];
   inCycle: boolean;
 }
 
@@ -101,7 +107,7 @@ export interface GraphEdge {
   id: string;
   source: string;
   target: string;
-  isCircular?: boolean;
+  isCycle: boolean;
   isBlastRadius?: boolean;
   label?: string;
 }
@@ -118,6 +124,7 @@ export interface AuditMetrics {
   circularDependencies: number;
   criticalCount: number;
   warningCount: number;
+  infoCount: number;
   safeFilesCount: number;
   securityScore: number; // 0 - 100
   maxBlastRadius: number;
@@ -125,8 +132,10 @@ export interface AuditMetrics {
 
 export interface AuditResult {
   id: string;
+  scenarioId?: string;
   scenarioName?: string;
   analyzedAt: string;
+  aiMode: AiMode;
   usedGemini: boolean;
   model?: string;
   files: ProjectFile[];
@@ -138,12 +147,23 @@ export interface AuditResult {
 }
 
 export interface AnalyzeRequest {
-  files: Array<{
+  files?: Array<{
     path: string;
     content: string;
   }>;
+  scenarioId?: string;
   scenarioName?: string;
   includeAiInsights?: boolean;
+}
+
+export interface ScenarioFallbackInsight {
+  ruleId: string;
+  filePath: string;
+  explanation: string;
+  impactSummary: string;
+  patchTitle: string;
+  patchRationale: string;
+  patchedContent: string;
 }
 
 export interface DemoScenario {
@@ -151,8 +171,11 @@ export interface DemoScenario {
   title: string;
   subtitle: string;
   badge: string;
+  tone: "critical" | "warning" | "safe";
   description: string;
   files: ProjectFile[];
+  fallbackSummary: string;
+  fallbackInsights: ScenarioFallbackInsight[];
 }
 
 export type ThemePreference = "system" | "light" | "dark";

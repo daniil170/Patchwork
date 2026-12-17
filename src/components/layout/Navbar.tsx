@@ -36,6 +36,12 @@ export function Navbar() {
             Architecture
           </a>
           <a
+            href="#for-who"
+            className="transition-colors hover:text-[var(--pw-text)]"
+          >
+            Built For
+          </a>
+          <a
             href="#features"
             className="transition-colors hover:text-[var(--pw-text)]"
           >

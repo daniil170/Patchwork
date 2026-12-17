@@ -159,3 +159,27 @@ body {
     linear-gradient(to bottom, var(--pw-border) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+/* React Flow theme integration for Light & Dark modes */
+.pw-flow-controls {
+  border: 1px solid var(--pw-border) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: var(--pw-shadow-sm) !important;
+}
+
+.pw-flow-controls .react-flow__controls-button {
+  background-color: var(--pw-bg-elevated) !important;
+  border-bottom: 1px solid var(--pw-border) !important;
+  color: var(--pw-text-secondary) !important;
+  fill: currentColor !important;
+}
+
+.pw-flow-controls .react-flow__controls-button:hover {
+  background-color: var(--pw-bg-subtle) !important;
+  color: var(--pw-text) !important;
+}
+
+.pw-flow-controls .react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}

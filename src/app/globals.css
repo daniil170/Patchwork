@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light dark;
+
+  --pw-bg: #fbfbfb;
+  --pw-bg-elevated: #ffffff;
+  --pw-bg-subtle: #f4f4f5;
+  --pw-bg-muted: #efefef;
+
+  --pw-text: #111111;
+  --pw-text-secondary: #666666;
+  --pw-text-tertiary: #8c8c8c;
+
+  --pw-border: #e5e5e5;
+  --pw-border-strong: #d4d4d4;
+
+  --pw-accent-ink: #111111;
+  --pw-accent-ink-contrast: #ffffff;
+
+  /* Security Status Accents (Strictly semantic) */
+  --pw-critical: #dc2626;
+  --pw-critical-bg: rgba(220, 38, 38, 0.08);
+  --pw-critical-border: rgba(220, 38, 38, 0.24);
+
+  --pw-warning: #d97706;
+  --pw-warning-bg: rgba(217, 119, 6, 0.09);
+  --pw-warning-border: rgba(217, 119, 6, 0.26);
+
+  --pw-safe: #059669;
+  --pw-safe-bg: rgba(5, 150, 105, 0.08);
+  --pw-safe-border: rgba(5, 150, 105, 0.24);
+
+  --pw-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --pw-shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.07), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+
+  --pw-scrollbar-track: #f4f4f5;
+  --pw-scrollbar-thumb: #c4c4c4;
+  scrollbar-color: var(--pw-scrollbar-thumb) var(--pw-scrollbar-track);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+:root.dark {
+  color-scheme: dark;
+
+  --pw-bg: #0a0a0a;
+  --pw-bg-elevated: #121212;
+  --pw-bg-subtle: #171717;
+  --pw-bg-muted: #1f1f1f;
+
+  --pw-text: #f5f5f5;
+  --pw-text-secondary: #a1a1a1;
+  --pw-text-tertiary: #737373;
+
+  --pw-border: #262626;
+  --pw-border-strong: #363636;
+
+  --pw-accent-ink: #f5f5f5;
+  --pw-accent-ink-contrast: #0a0a0a;
+
+  --pw-critical: #ef4444;
+  --pw-critical-bg: rgba(239, 68, 68, 0.12);
+  --pw-critical-border: rgba(239, 68, 68, 0.3);
+
+  --pw-warning: #f59e0b;
+  --pw-warning-bg: rgba(245, 158, 11, 0.12);
+  --pw-warning-border: rgba(245, 158, 11, 0.3);
+
+  --pw-safe: #10b981;
+  --pw-safe-bg: rgba(16, 185, 129, 0.12);
+  --pw-safe-border: rgba(16, 185, 129, 0.3);
+
+  --pw-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --pw-shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.65), 0 2px 6px -1px rgba(0, 0, 0, 0.4);
+
+  --pw-scrollbar-track: #121212;
+  --pw-scrollbar-thumb: #3a3a3a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --pw-bg: #0a0a0a;
+    --pw-bg-elevated: #121212;
+    --pw-bg-subtle: #171717;
+    --pw-bg-muted: #1f1f1f;
+    --pw-text: #f5f5f5;
+    --pw-text-secondary: #a1a1a1;
+    --pw-text-tertiary: #737373;
+    --pw-border: #262626;
+    --pw-border-strong: #363636;
+    --pw-accent-ink: #f5f5f5;
+    --pw-accent-ink-contrast: #0a0a0a;
+    --pw-critical: #ef4444;
+    --pw-critical-bg: rgba(239, 68, 68, 0.12);
+    --pw-critical-border: rgba(239, 68, 68, 0.3);
+    --pw-warning: #f59e0b;
+    --pw-warning-bg: rgba(245, 158, 11, 0.12);
+    --pw-warning-border: rgba(245, 158, 11, 0.3);
+    --pw-safe: #10b981;
+    --pw-safe-bg: rgba(16, 185, 129, 0.12);
+    --pw-safe-border: rgba(16, 185, 129, 0.3);
+    --pw-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --pw-shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.65), 0 2px 6px -1px rgba(0, 0, 0, 0.4);
+    --pw-scrollbar-track: #121212;
+    --pw-scrollbar-thumb: #3a3a3a;
+  }
+}
+
+@theme inline {
+  --color-background: var(--pw-bg);
+  --color-surface: var(--pw-bg-elevated);
+  --color-subtle: var(--pw-bg-subtle);
+  --color-foreground: var(--pw-text);
+  --color-muted: var(--pw-text-secondary);
+  --color-border: var(--pw-border);
+  --color-critical: var(--pw-critical);
+  --color-warning: var(--pw-warning);
+  --color-safe: var(--pw-safe);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  background-color: var(--pw-bg);
+  color: var(--pw-text);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--pw-bg);
+  color: var(--pw-text);
+  font-family: var(--font-sans);
+  transition: background-color 180ms ease, color 180ms ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: light-dark(rgba(17, 17, 17, 0.14), rgba(245, 245, 245, 0.2));
+  color: var(--pw-text);
+}
+
+/* Subtle architectural grid background utility */
+.pw-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--pw-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pw-border) 1px, transparent 1px);
+  background-size: 40px 40px;
+}

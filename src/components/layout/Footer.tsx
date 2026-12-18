@@ -1,4 +1,5 @@
 import { PatchworkLogo } from "@/components/brand/PatchworkLogo";
+import { ReplayIntroButton } from "@/components/brand/ReplayIntroButton";
 
 export function Footer() {
   return (
@@ -9,10 +10,11 @@ export function Footer() {
           <span className="text-[var(--pw-text-tertiary)]">·</span>
           <span>Visual Architecture & Security Auditor</span>
         </div>
-        <div className="flex items-center gap-4 font-mono text-[11px] text-[var(--pw-text-tertiary)]">
+        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[var(--pw-text-tertiary)]">
           <span>Deterministic AST + Google Gemini</span>
           <span>·</span>
           <span>GenHacks 2026</span>
+          <ReplayIntroButton variant="pill" />
         </div>
       </div>
     </footer>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PatchworkLogo } from "@/components/brand/PatchworkLogo";
+import { ReplayIntroButton } from "@/components/brand/ReplayIntroButton";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
 
@@ -49,13 +50,14 @@ export function Navbar() {
           </a>
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Link
             href="/studio"
             className="inline-flex rounded-lg border border-[var(--pw-border)] bg-[var(--pw-bg-elevated)] px-3 py-1.5 text-[13px] font-medium text-[var(--pw-text)] transition-colors hover:border-[var(--pw-border-strong)] hover:bg-[var(--pw-bg-subtle)]"
           >
             Launch Studio
           </Link>
+          <ReplayIntroButton variant="icon" />
           <ThemeToggle />
         </div>
       </div>

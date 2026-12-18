@@ -9,6 +9,7 @@ const AnalyzeRequestSchema = z
     scenarioId: z.string().min(1).optional(),
     scenarioName: z.string().optional(),
     includeAiInsights: z.boolean().optional().default(true),
+    patchedFileIds: z.array(z.string()).optional(),
     files: z
       .array(
         z.object({
@@ -66,6 +67,9 @@ export async function POST(request: Request) {
       analyzedAt: new Date().toISOString(),
       scenarioId: scenario?.id ?? parsed.data.scenarioId,
       scenarioName: parsed.data.scenarioName ?? scenario?.title,
+      patchedFileIds: parsed.data.patchedFileIds
+        ? new Set(parsed.data.patchedFileIds)
+        : undefined,
     });
 
     const finalResult = await enrichAuditWithGemini(baseResult, {

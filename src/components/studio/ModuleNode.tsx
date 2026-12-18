@@ -12,6 +12,8 @@ export type PatchworkFlowNode = Node<
     isBlastImpacted?: boolean;
     isDependencyOfSelected?: boolean;
     isDimmed?: boolean;
+    isScanningActive?: boolean;
+    isScanningQueued?: boolean;
   },
   "moduleNode"
 >;
@@ -64,17 +66,24 @@ function ModuleNodeComponent({ data }: NodeProps<PatchworkFlowNode>) {
   return (
     <div
       className={cn(
-        "group relative w-[224px] rounded-xl border bg-[var(--pw-bg-elevated)] px-3.5 py-2.5 text-left shadow-[var(--pw-shadow-sm)] transition-all duration-200",
-        cfg.accentBorder,
-        data.isSelected &&
+        "group relative w-[224px] rounded-xl border bg-[var(--pw-bg-elevated)] px-3.5 py-2.5 text-left shadow-[var(--pw-shadow-sm)] transition-all duration-300",
+        data.isScanningQueued
+          ? "border-[var(--pw-border)] opacity-75"
+          : cfg.accentBorder,
+        data.isScanningActive &&
+          "ring-2 ring-[var(--pw-text)]/55 border-[var(--pw-border-strong)] shadow-[var(--pw-shadow-md)] scale-[1.015]",
+        !data.isScanningActive &&
+          data.isSelected &&
           "ring-2 ring-[var(--pw-text)] shadow-[var(--pw-shadow-md)]",
-        !data.isSelected &&
+        !data.isScanningActive &&
+          !data.isSelected &&
           data.isBlastImpacted &&
           "ring-2 ring-[var(--pw-critical)]/60 border-[var(--pw-critical-border)]",
-        !data.isSelected &&
+        !data.isScanningActive &&
+          !data.isSelected &&
           data.isDependencyOfSelected &&
           "border-[var(--pw-border-strong)]",
-        data.isDimmed && "opacity-45"
+        !data.isScanningActive && data.isDimmed && "opacity-45"
       )}
     >
       <Handle
@@ -95,12 +104,21 @@ function ModuleNodeComponent({ data }: NodeProps<PatchworkFlowNode>) {
 
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium",
-            cfg.pillClass
+            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium transition-colors duration-200",
+            data.isScanningActive
+              ? "border-[var(--pw-border-strong)] bg-[var(--pw-bg-subtle)] text-[var(--pw-text)]"
+              : cfg.pillClass
           )}
         >
-          <span className={cn("h-1.5 w-1.5 rounded-full", cfg.dotClass)} />
-          {cfg.label}
+          <span
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              data.isScanningActive
+                ? "bg-[var(--pw-text)] animate-pulse"
+                : cfg.dotClass
+            )}
+          />
+          {data.isScanningActive ? "Scanning" : cfg.label}
         </span>
       </div>
 

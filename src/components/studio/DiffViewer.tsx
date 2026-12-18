@@ -118,10 +118,10 @@ export function DiffViewer({
           {isApplied ? (
             <>
               <Check className="h-3.5 w-3.5 text-[var(--pw-safe)]" aria-hidden="true" />
-              Патч применён
+              Patch Applied
             </>
           ) : (
-            "Применить патч в демо"
+            "Apply Patch in Demo"
           )}
         </Button>
       </div>

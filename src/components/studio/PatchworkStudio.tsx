@@ -1,17 +1,23 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useReducedMotion } from "framer-motion";
 import {
   Activity,
+  AlertCircle,
+  ArrowLeft,
   Loader2,
   Play,
   RotateCcw,
   Sparkles,
   Wrench,
+  X,
 } from "lucide-react";
+import { PatchworkLogo } from "@/components/brand/PatchworkLogo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { runStaticAnalysis } from "@/lib/analyzer";
 import { computeLineDiff } from "@/lib/analyzer/diff";
 import { DEMO_SCENARIOS, getDemoScenarioById } from "@/lib/demo-scenarios";
@@ -22,14 +28,26 @@ import type {
   DemoScenario,
   ProjectFile,
 } from "@/types/patchwork";
-import { CustomCodePanel } from "./CustomCodePanel";
+import { AnimatedNumber } from "./AnimatedNumber";
+import {
+  CustomCodePanel,
+  type CustomCodePanelHandle,
+} from "./CustomCodePanel";
 import { FileInspector } from "./FileInspector";
 import { ModuleGraph } from "./ModuleGraph";
+import { ScanProgressBar } from "./ScanProgressBar";
 
-function buildInitialScenarioResult(scenario: DemoScenario): AuditResult {
+function buildInitialScenarioResult(
+  scenario: DemoScenario,
+  patchedFileIds?: Set<string>
+): AuditResult {
   const base = runStaticAnalysis(
     scenario.files.map((f) => ({ id: f.id, path: f.path, content: f.content })),
-    { scenarioId: scenario.id, scenarioName: scenario.title }
+    {
+      scenarioId: scenario.id,
+      scenarioName: scenario.title,
+      patchedFileIds,
+    }
   );
 
   const filesById = new Map<string, ProjectFile>(
@@ -78,14 +96,31 @@ function buildInitialScenarioResult(scenario: DemoScenario): AuditResult {
   };
 }
 
-export function PatchworkStudio() {
-  const defaultScenario = DEMO_SCENARIOS[0];
-  const [activeMode, setActiveMode] = useState<"scenario" | "custom">("scenario");
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+interface PatchworkStudioProps {
+  initialScenarioId?: string;
+}
+
+export function PatchworkStudio({ initialScenarioId }: PatchworkStudioProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const initialScenario =
+    (initialScenarioId ? getDemoScenarioById(initialScenarioId) : undefined) ??
+    DEMO_SCENARIOS[0];
+
+  const [activeTab, setActiveTab] = useState<"workspace" | "custom">(
+    "workspace"
+  );
+  const [activeSource, setActiveSource] = useState<"scenario" | "custom">(
+    "scenario"
+  );
   const [activeScenarioId, setActiveScenarioId] = useState<string>(
-    defaultScenario.id
+    initialScenario.id
   );
   const [auditResult, setAuditResult] = useState<AuditResult>(() =>
-    buildInitialScenarioResult(defaultScenario)
+    buildInitialScenarioResult(initialScenario)
   );
   const [selectedFileId, setSelectedFileId] = useState<string | null>(
     () =>
@@ -99,42 +134,147 @@ export function PatchworkStudio() {
   const [patchedFileIds, setPatchedFileIds] = useState<Set<string>>(
     () => new Set()
   );
+
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [scanStep, setScanStep] = useState(0); // 0..3 scanning, 4 complete
+  const [scanningNodeIndex, setScanningNodeIndex] = useState(-1);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  const customPanelRef = useRef<CustomCodePanelHandle>(null);
+  const auditRunIdRef = useRef(0);
 
   const runServerAudit = useCallback(
     async (payload: {
       scenarioId?: string;
       scenarioName?: string;
+      patchedFileIds?: string[];
       files?: Array<{ id?: string; path: string; content: string }>;
     }) => {
+      const runId = ++auditRunIdRef.current;
+      setApiError(null);
       setIsAnalyzing(true);
-      try {
-        const res = await fetch("/api/analyze", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
+      setScanStep(0);
 
-        if (!res.ok) return;
-        const data = (await res.json()) as AuditResult;
-        setAuditResult(data);
-        setSelectedFileId(
-          data.findings[0]?.location.fileId ?? data.files[0]?.id ?? null
-        );
-      } catch {
-        // Keep current deterministic fallback view on network error
+      const nodeCount = Math.max(
+        1,
+        payload.files?.length ?? auditResult.graph.nodes.length
+      );
+
+      // Cycle pulse highlight across graph nodes while scanning
+      let nodeTicker: number | undefined;
+      if (!prefersReducedMotion) {
+        let cursor = 0;
+        setScanningNodeIndex(0);
+        nodeTicker = window.setInterval(() => {
+          cursor = (cursor + 1) % nodeCount;
+          setScanningNodeIndex(cursor);
+        }, 260);
+      }
+
+      const fetchPromise = (async (): Promise<
+        { ok: true; data: AuditResult } | { ok: false; error: string }
+      > => {
+        try {
+          const res = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) {
+            let errMsg = `Analyze endpoint returned HTTP ${res.status}`;
+            try {
+              const errJson = (await res.json()) as { error?: string };
+              if (errJson?.error) errMsg = errJson.error;
+            } catch {
+              // ignore non-JSON body
+            }
+            return { ok: false, error: errMsg };
+          }
+          const data = (await res.json()) as AuditResult;
+          return { ok: true, data };
+        } catch {
+          return {
+            ok: false,
+            error: "Network error reaching /api/analyze — showing deterministic fallback.",
+          };
+        }
+      })();
+
+      try {
+        if (!prefersReducedMotion) {
+          await sleep(460);
+          if (auditRunIdRef.current !== runId) return;
+          setScanStep(1);
+
+          await sleep(480);
+          if (auditRunIdRef.current !== runId) return;
+          setScanStep(2);
+
+          await sleep(480);
+          if (auditRunIdRef.current !== runId) return;
+          setScanStep(3);
+
+          const [outcome] = await Promise.all([fetchPromise, sleep(500)]);
+          if (auditRunIdRef.current !== runId) return;
+
+          if (outcome.ok) {
+            setAuditResult(outcome.data);
+            setSelectedFileId((prev) => {
+              const stillExists = outcome.data.files.some((f) => f.id === prev);
+              if (stillExists && prev) return prev;
+              return (
+                outcome.data.findings[0]?.location.fileId ??
+                outcome.data.files[0]?.id ??
+                null
+              );
+            });
+          } else {
+            setApiError(outcome.error);
+          }
+        } else {
+          setScanStep(3);
+          const outcome = await fetchPromise;
+          if (auditRunIdRef.current !== runId) return;
+
+          if (outcome.ok) {
+            setAuditResult(outcome.data);
+            setSelectedFileId((prev) => {
+              const stillExists = outcome.data.files.some((f) => f.id === prev);
+              if (stillExists && prev) return prev;
+              return (
+                outcome.data.findings[0]?.location.fileId ??
+                outcome.data.files[0]?.id ??
+                null
+              );
+            });
+          } else {
+            setApiError(outcome.error);
+          }
+        }
+
+        if (auditRunIdRef.current === runId) {
+          setScanStep(4);
+        }
       } finally {
-        setIsAnalyzing(false);
+        if (nodeTicker !== undefined) {
+          window.clearInterval(nodeTicker);
+        }
+        if (auditRunIdRef.current === runId) {
+          setScanningNodeIndex(-1);
+          setIsAnalyzing(false);
+        }
       }
     },
-    []
+    [auditResult.graph.nodes.length, prefersReducedMotion]
   );
 
   const handleSelectScenario = (scenario: DemoScenario) => {
-    setActiveMode("scenario");
+    setActiveTab("workspace");
+    setActiveSource("scenario");
     setActiveScenarioId(scenario.id);
     setAppliedPatchIds(new Set());
     setPatchedFileIds(new Set());
+    setApiError(null);
 
     const instant = buildInitialScenarioResult(scenario);
     setAuditResult(instant);
@@ -148,8 +288,27 @@ export function PatchworkStudio() {
     });
   };
 
+  const handleRunAuditClick = () => {
+    if (activeTab === "custom") {
+      customPanelRef.current?.submit();
+      return;
+    }
+
+    void runServerAudit({
+      scenarioId: activeSource === "scenario" ? activeScenarioId : undefined,
+      scenarioName: auditResult.scenarioName,
+      patchedFileIds: Array.from(patchedFileIds),
+      files: auditResult.files.map((f) => ({
+        id: f.id,
+        path: f.path,
+        content: f.content,
+      })),
+    });
+  };
+
   const handleResetScenario = () => {
-    if (activeMode === "custom") {
+    setApiError(null);
+    if (activeSource === "custom") {
       setAppliedPatchIds(new Set());
       setPatchedFileIds(new Set());
       void runServerAudit({
@@ -163,7 +322,8 @@ export function PatchworkStudio() {
       return;
     }
 
-    const scenario = getDemoScenarioById(activeScenarioId) ?? defaultScenario;
+    const scenario =
+      getDemoScenarioById(activeScenarioId) ?? DEMO_SCENARIOS[0];
     handleSelectScenario(scenario);
   };
 
@@ -182,7 +342,6 @@ export function PatchworkStudio() {
         : file
     );
 
-    // Re-run deterministic analyzer immediately so graph status & score update live
     const refreshed = runStaticAnalysis(
       updatedFiles.map((f) => ({ id: f.id, path: f.path, content: f.content })),
       {
@@ -192,7 +351,6 @@ export function PatchworkStudio() {
       }
     );
 
-    // Preserve AI explanations/patches for remaining unpatched findings
     const prevFindingsMap = new Map(
       auditResult.findings.map((f) => [f.id, f])
     );
@@ -243,23 +401,81 @@ export function PatchworkStudio() {
         : "critical";
 
   return (
-    <section
-      id="studio"
-      className="border-b border-[var(--pw-border)] py-14 sm:py-20"
-    >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="space-y-1.5">
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--pw-text-secondary)]">
-              Interactive Workspace
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-[var(--pw-bg)] text-[var(--pw-text)] lg:h-dvh lg:overflow-hidden">
+      {/* Top Studio App Bar */}
+      <header className="shrink-0 border-b border-[var(--pw-border)] bg-[var(--pw-bg-elevated)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
+          {/* Brand & Home Return */}
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 rounded-lg pr-1 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pw-text)]"
+              title="Back to landing page"
+            >
+              <ArrowLeft
+                className="h-3.5 w-3.5 text-[var(--pw-text-secondary)]"
+                aria-hidden="true"
+              />
+              <PatchworkLogo size={20} withWordmark />
+            </Link>
+            <span className="hidden h-4 w-px bg-[var(--pw-border)] sm:inline-block" />
+            <span className="hidden font-mono text-[11px] text-[var(--pw-text-secondary)] sm:inline">
+              Studio
             </span>
-            <h2 className="text-2xl font-semibold tracking-[-0.025em] text-[var(--pw-text)] sm:text-3xl">
-              Patchwork Audit Studio
-            </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={auditResult.usedGemini ? "safe" : "neutral"}>
+          {/* Scenario Switcher + Custom Code Tab */}
+          <div className="order-3 flex w-full items-center gap-1 overflow-x-auto pb-1 lg:order-2 lg:w-auto lg:pb-0">
+            {DEMO_SCENARIOS.map((scenario) => {
+              const isActive =
+                activeTab === "workspace" &&
+                activeSource === "scenario" &&
+                activeScenarioId === scenario.id;
+              return (
+                <button
+                  key={scenario.id}
+                  type="button"
+                  onClick={() => handleSelectScenario(scenario)}
+                  className={cn(
+                    "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all",
+                    isActive
+                      ? "border-[var(--pw-border-strong)] bg-[var(--pw-bg-subtle)] text-[var(--pw-text)] shadow-[var(--pw-shadow-sm)]"
+                      : "border-transparent text-[var(--pw-text-secondary)] hover:bg-[var(--pw-bg-subtle)]/60 hover:text-[var(--pw-text)]"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      scenario.tone === "critical" && "bg-[var(--pw-critical)]",
+                      scenario.tone === "warning" && "bg-[var(--pw-warning)]",
+                      scenario.tone === "safe" && "bg-[var(--pw-safe)]"
+                    )}
+                  />
+                  <span>{scenario.title}</span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("custom")}
+              className={cn(
+                "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all",
+                activeTab === "custom"
+                  ? "border-[var(--pw-border-strong)] bg-[var(--pw-bg-subtle)] text-[var(--pw-text)] shadow-[var(--pw-shadow-sm)]"
+                  : "border-transparent text-[var(--pw-text-secondary)] hover:bg-[var(--pw-bg-subtle)]/60 hover:text-[var(--pw-text)]"
+              )}
+            >
+              Custom Code / JSON
+            </button>
+          </div>
+
+          {/* Actions & Theme */}
+          <div className="order-2 flex items-center gap-2 lg:order-3">
+            <Badge
+              tone={auditResult.usedGemini ? "safe" : "neutral"}
+              className="hidden sm:inline-flex"
+            >
               {auditResult.usedGemini ? (
                 <span className="inline-flex items-center gap-1">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -281,119 +497,89 @@ export function PatchworkStudio() {
               className="gap-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Сбросить сценарий
+              <span className="hidden sm:inline">Reset</span>
             </Button>
 
             <Button
               size="sm"
               variant="primary"
               disabled={isAnalyzing}
-              onClick={() =>
-                void runServerAudit({
-                  scenarioId:
-                    activeMode === "scenario" ? activeScenarioId : undefined,
-                  scenarioName: auditResult.scenarioName,
-                  files: auditResult.files.map((f) => ({
-                    id: f.id,
-                    path: f.path,
-                    content: f.content,
-                  })),
-                })
-              }
+              onClick={handleRunAuditClick}
               className="gap-1.5"
             >
               {isAnalyzing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              {isAnalyzing ? "Аудит..." : "Запустить аудит"}
+              {isAnalyzing ? "Auditing..." : "Run Audit"}
             </Button>
+
+            <ThemeToggle />
           </div>
         </div>
 
-        <Card className="overflow-hidden">
-          {/* Top Scenario Switcher + Metrics */}
-          <div className="flex flex-col justify-between gap-3 border-b border-[var(--pw-border)] bg-[var(--pw-bg-subtle)] px-4 py-3 lg:flex-row lg:items-center">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {DEMO_SCENARIOS.map((scenario) => {
-                const isActive =
-                  activeMode === "scenario" && activeScenarioId === scenario.id;
-                return (
-                  <button
-                    key={scenario.id}
-                    type="button"
-                    onClick={() => handleSelectScenario(scenario)}
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
-                      isActive
-                        ? "border-[var(--pw-border-strong)] bg-[var(--pw-bg-elevated)] text-[var(--pw-text)] shadow-[var(--pw-shadow-sm)]"
-                        : "border-transparent text-[var(--pw-text-secondary)] hover:bg-[var(--pw-bg-elevated)]/60 hover:text-[var(--pw-text)]"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "h-1.5 w-1.5 rounded-full",
-                        scenario.tone === "critical" && "bg-[var(--pw-critical)]",
-                        scenario.tone === "warning" && "bg-[var(--pw-warning)]",
-                        scenario.tone === "safe" && "bg-[var(--pw-safe)]"
-                      )}
-                    />
-                    <span>{scenario.title}</span>
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => setActiveMode("custom")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
-                  activeMode === "custom"
-                    ? "border-[var(--pw-border-strong)] bg-[var(--pw-bg-elevated)] text-[var(--pw-text)] shadow-[var(--pw-shadow-sm)]"
-                    : "border-transparent text-[var(--pw-text-secondary)] hover:bg-[var(--pw-bg-elevated)]/60 hover:text-[var(--pw-text)]"
-                )}
-              >
-                Свой код / JSON
-              </button>
-            </div>
-
-            {/* Compact Metric Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={scoreTone} className="gap-1.5">
-                <Activity className="h-3 w-3" aria-hidden="true" />
-                Health {auditResult.metrics.securityScore}/100
-              </Badge>
-              <Badge tone="critical" dot>
-                Critical: {auditResult.metrics.criticalCount}
-              </Badge>
-              <Badge tone="warning" dot>
-                Warnings: {auditResult.metrics.warningCount}
-              </Badge>
-              <Badge tone="neutral">
-                Cycles: {auditResult.metrics.circularDependencies}
-              </Badge>
-            </div>
+        {/* Metrics & Executive Summary Strip */}
+        <div className="flex flex-col justify-between gap-2 border-t border-[var(--pw-border)] bg-[var(--pw-bg-subtle)]/70 px-4 py-2 sm:flex-row sm:items-center sm:px-5">
+          <div className="min-w-0 truncate text-xs text-[var(--pw-text-secondary)]">
+            <span className="mr-2 font-mono text-[10px] uppercase tracking-wider text-[var(--pw-text-tertiary)]">
+              Summary
+            </span>
+            {auditResult.executiveSummary}
           </div>
 
-          {/* Executive Summary Strip */}
-          {activeMode !== "custom" && (
-            <div className="border-b border-[var(--pw-border)] bg-[var(--pw-bg-elevated)] px-4 py-2.5 text-xs text-[var(--pw-text-secondary)]">
-              <span className="mr-2 font-mono text-[10px] uppercase tracking-wider text-[var(--pw-text-tertiary)]">
-                Summary
-              </span>
-              {auditResult.executiveSummary}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <Badge tone={scoreTone} className="gap-1.5">
+              <Activity className="h-3 w-3" aria-hidden="true" />
+              Health <AnimatedNumber value={auditResult.metrics.securityScore} />
+              /100
+            </Badge>
+            <Badge tone="critical" dot>
+              Critical: <AnimatedNumber value={auditResult.metrics.criticalCount} />
+            </Badge>
+            <Badge tone="warning" dot>
+              Warnings: <AnimatedNumber value={auditResult.metrics.warningCount} />
+            </Badge>
+            <Badge tone="neutral">
+              Cycles: <AnimatedNumber value={auditResult.metrics.circularDependencies} />
+            </Badge>
+          </div>
+        </div>
 
-          {activeMode === "custom" ? (
+        {/* Inline Error Notification (Graceful Fallback Kept) */}
+        {apiError && (
+          <div className="flex items-center justify-between gap-2 border-t border-[var(--pw-warning-border)] bg-[var(--pw-warning-bg)] px-4 py-1.5 text-xs text-[var(--pw-warning)] sm:px-5">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px]">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {apiError}
+            </span>
+            <button
+              type="button"
+              onClick={() => setApiError(null)}
+              aria-label="Dismiss warning"
+              className="cursor-pointer rounded p-0.5 hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* Main Workspace */}
+      <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
+        {activeTab === "custom" ? (
+          <div className="h-full overflow-y-auto">
             <CustomCodePanel
+              ref={customPanelRef}
               isAnalyzing={isAnalyzing}
               onRunCustomAudit={(customFiles, label) => {
                 setAppliedPatchIds(new Set());
                 setPatchedFileIds(new Set());
-                setActiveMode("scenario");
-                setActiveScenarioId("custom");
+                setActiveSource("custom");
+                setActiveTab("workspace");
                 const instant = runStaticAnalysis(customFiles, {
                   scenarioName: label,
                 });
@@ -409,34 +595,44 @@ export function PatchworkStudio() {
                 });
               }}
             />
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-[var(--pw-border)]">
-              {/* Left: React Flow Blast Radius Graph */}
-              <div className="min-w-0 lg:col-span-7">
+          </div>
+        ) : (
+          <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-[var(--pw-border)]">
+            {/* Left / Center: Scan Progress + Interactive Blast Radius Graph */}
+            <div className="flex min-w-0 flex-col min-h-0 lg:col-span-7">
+              <ScanProgressBar
+                isScanning={isAnalyzing}
+                activeStep={scanStep}
+                usedGemini={auditResult.usedGemini}
+              />
+              <div className="flex-1 min-h-[360px]">
                 <ModuleGraph
                   graph={auditResult.graph}
                   selectedFileId={selectedFileId}
                   onSelectFile={(id) => setSelectedFileId(id)}
-                />
-              </div>
-
-              {/* Right: File Inspector + Side-by-Side Diff */}
-              <div className="min-w-0 border-t border-[var(--pw-border)] lg:col-span-5 lg:border-t-0 lg:h-[560px]">
-                <FileInspector
-                  key={selectedFileId ?? "empty"}
-                  file={selectedFile}
-                  node={selectedNode}
-                  allFiles={auditResult.files}
-                  findings={selectedFileFindings}
-                  appliedPatchIds={appliedPatchIds}
-                  onSelectFile={(id) => setSelectedFileId(id)}
-                  onApplyPatch={handleApplyPatch}
+                  isScanning={isAnalyzing}
+                  scanningNodeIndex={scanningNodeIndex}
+                  className="h-[360px] sm:h-[440px] lg:h-full"
                 />
               </div>
             </div>
-          )}
-        </Card>
-      </div>
-    </section>
+
+            {/* Right: Scrollable File Inspector + Side-by-Side Diff */}
+            <div className="flex min-w-0 flex-col min-h-0 border-t border-[var(--pw-border)] bg-[var(--pw-bg-elevated)] lg:col-span-5 lg:border-t-0">
+              <FileInspector
+                key={selectedFileId ?? "empty"}
+                file={selectedFile}
+                node={selectedNode}
+                allFiles={auditResult.files}
+                findings={selectedFileFindings}
+                appliedPatchIds={appliedPatchIds}
+                onSelectFile={(id) => setSelectedFileId(id)}
+                onApplyPatch={handleApplyPatch}
+              />
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }

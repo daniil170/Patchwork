@@ -23,12 +23,12 @@ export function Navbar() {
           aria-label="Primary navigation"
           className="hidden items-center gap-6 text-[13px] font-medium text-[var(--pw-text-secondary)] md:flex"
         >
-          <a
-            href="#studio"
+          <Link
+            href="/studio"
             className="transition-colors hover:text-[var(--pw-text)]"
           >
             Studio
-          </a>
+          </Link>
           <a
             href="#how-it-works"
             className="transition-colors hover:text-[var(--pw-text)]"
@@ -50,12 +50,12 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <a
-            href="#studio"
-            className="hidden rounded-lg border border-[var(--pw-border)] bg-[var(--pw-bg-elevated)] px-3 py-1.5 text-[13px] font-medium text-[var(--pw-text)] transition-colors hover:border-[var(--pw-border-strong)] hover:bg-[var(--pw-bg-subtle)] sm:inline-flex"
+          <Link
+            href="/studio"
+            className="inline-flex rounded-lg border border-[var(--pw-border)] bg-[var(--pw-bg-elevated)] px-3 py-1.5 text-[13px] font-medium text-[var(--pw-text)] transition-colors hover:border-[var(--pw-border-strong)] hover:bg-[var(--pw-bg-subtle)]"
           >
-            Open Studio
-          </a>
+            Launch Studio
+          </Link>
           <ThemeToggle />
         </div>
       </div>

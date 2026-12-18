@@ -29,7 +29,7 @@ Pasting code into a generic LLM chat produces noisy, non-reproducible text revie
 - **Deterministic Static Security Engine:** Detects hardcoded credentials (`AIza...`, `sk_live_...`, `sk-...`, `ghp_...`, literal `API_KEY` / `JWT_SECRET` / passwords), XSS (`dangerouslySetInnerHTML`, `innerHTML`, `document.write`), dynamic execution (`eval`, `new Function`), SQL injection (template interpolation & concatenation), disabled TLS (`rejectUnauthorized: false`), wildcard CORS (`*`), and unvalidated API `request.json()` handlers.
 - **3 One-Click Demo Scenarios:** Instant switching between contrasting architectures (*E-Commerce Checkout*, *Auth Middleware*, *AI SaaS Starter*) with zero setup.
 - **Custom Code / JSON Mode:** Paste multi-file snippets, import a JSON bundle, or drag-and-drop local `.ts` / `.tsx` / `.js` / `.jsx` files directly in the browser for a live audit.
-- **Side-by-Side Patch / Diff & Live Health Score:** Compare *Before (Vulnerable)* vs *After (Hardened)* line-by-line, then click **"Apply patch in demo"** (`Применить патч в демо`) to watch the node turn **Safe/Patched** on the graph and see the Health Score (0–100) recalculate in real time.
+- **Side-by-Side Patch / Diff & Live Health Score:** Compare *Before (Vulnerable)* vs *After (Hardened)* line-by-line, then click **"Apply Patch in Demo"** to watch the node turn **Safe/Patched** on the graph and see the Health Score (0–100) recalculate in real time.
 - **Light & Dark Themes + Intro Splash:** Smooth system-aware Light/Dark mode switching (FOUC-free via `<meta name="color-scheme">` and inline boot script) plus a skippable geometric logo assembly preloader (`prefers-reduced-motion` aware).
 
 ---
@@ -62,16 +62,18 @@ Patchwork Studio UI (React Flow Graph + File Inspector + Side-by-Side Diff)
 src/
 ├── app/
 │   ├── api/analyze/route.ts       # Zod-validated POST endpoint (static scan -> Gemini/fallback)
+│   ├── studio/page.tsx            # Dedicated full-viewport Studio route (/studio?scenario=...)
 │   ├── globals.css                # Light/Dark CSS variables, semantic security tokens, React Flow theme
 │   ├── icon.svg                   # Adaptive monochrome SVG favicon
 │   ├── layout.tsx                 # Geist fonts, FOUC-free theme script, IntroSplash
-│   └── page.tsx                   # Landing page + embedded Patchwork Studio
+│   └── page.tsx                   # Minimalist landing page with Studio & scenario launch links
 ├── components/
 │   ├── brand/                     # PatchworkLogo.tsx, IntroSplash.tsx
-│   ├── landing/                   # Hero.tsx, HowItWorks.tsx, ForWho.tsx, Features.tsx
+│   ├── landing/                   # Hero.tsx, StudioCTA.tsx, HowItWorks.tsx, ForWho.tsx, Features.tsx
 │   ├── layout/                    # Navbar.tsx, ThemeToggle.tsx, Footer.tsx
 │   ├── studio/                    # PatchworkStudio.tsx, ModuleGraph.tsx, ModuleNode.tsx,
-│   │                              # FileInspector.tsx, DiffViewer.tsx, CustomCodePanel.tsx
+│   │                              # FileInspector.tsx, DiffViewer.tsx, CustomCodePanel.tsx,
+│   │                              # ScanProgressBar.tsx, AnimatedNumber.tsx
 │   └── ui/                        # Badge.tsx, Button.tsx, Card.tsx, Reveal.tsx
 ├── lib/
 │   ├── analyzer/                  # index.ts, dependency-graph.ts, rules.ts, diff.ts

@@ -1,19 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <style>
-    .bg { fill: #111111; }
-    .fg { fill: #FBFBFB; stroke: #FBFBFB; }
-    .fg-fill { fill: #FBFBFB; }
-    .fg-stroke { stroke: #FBFBFB; }
-    @media (prefers-color-scheme: dark) {
-      .bg { fill: #F5F5F5; }
-      .fg-fill { fill: #0A0A0A; }
-      .fg-stroke { stroke: #0A0A0A; }
+    .bg { fill: #101012; stroke: #262626; }
+    .p-fill { fill: #FFFFFF; }
+    .w-fill { fill: #B4BCC8; }
+    .patch-bg { fill: #ECE5D5; }
+    .patch-line { stroke: #101012; }
+    @media (prefers-color-scheme: light) {
+      .bg { fill: #FBFBFB; stroke: #D4D4D4; }
+      .p-fill { fill: #111111; }
+      .w-fill { fill: #64748B; }
+      .patch-bg { fill: #E7E2D8; }
+      .patch-line { stroke: #111111; }
     }
   </style>
-  <rect class="bg" width="32" height="32" rx="7" />
-  <rect class="fg-fill" x="6.5" y="6.5" width="7.5" height="7.5" rx="1.8" />
-  <rect class="fg-stroke" x="18" y="6.5" width="7.5" height="7.5" rx="1.8" stroke-width="1.8" />
-  <rect class="fg-stroke" x="6.5" y="18" width="7.5" height="7.5" rx="1.8" stroke-width="1.8" />
-  <rect class="fg-fill" x="18" y="18" width="7.5" height="7.5" rx="1.8" />
-  <path class="fg-stroke" d="M14 10.25H18M21.75 14V18M14 21.75H18" stroke-width="1.8" stroke-linecap="round" />
+  <defs>
+    <clipPath id="pw-fav-bowl">
+      <path d="M12.5 8H21.2C25.3 8 27.3 10.3 27.3 14.4V19.6C27.3 23.6 25 26 21 26H18.8V22.7H20.8C23 22.7 24 21.4 24 19.3V14.5C24 12.3 22.9 11.2 20.8 11.2H12.5V8Z" />
+    </clipPath>
+  </defs>
+  <rect class="bg" x="1" y="1" width="46" height="46" rx="11" stroke-width="1.5" />
+  <rect class="p-fill" x="15" y="22.7" width="6.5" height="3.3" />
+  <path class="w-fill" d="M16.4 11.2H19.1L21.4 34.4L24.3 18.2H27L29.8 34.4L33.2 8H36.1L31.2 40H28.4L25.7 24.4L23 40H20.1L16.4 11.2Z" />
+  <rect class="p-fill" x="12.5" y="8" width="3.4" height="32" />
+  <path class="p-fill" d="M12.5 8H21.2C25.3 8 27.3 10.3 27.3 14.4V19.6C27.3 23.6 25 26 21 26H18.8V22.7H20.8C23 22.7 24 21.4 24 19.3V14.5C24 12.3 22.9 11.2 20.8 11.2H12.5V8Z" />
+  <g clip-path="url(#pw-fav-bowl)">
+    <rect class="patch-bg" x="18.6" y="16.4" width="9.5" height="10" />
+    <path class="patch-line" d="M18.4 16.4H28.4M18.4 19.7H28.4M18.4 23H28.4M25.5 16.4V19.7M24.2 19.7V23M21.8 23V26.2M25.5 23V26.2" stroke-width="1" stroke-linecap="square" />
+  </g>
 </svg>

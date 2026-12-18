@@ -20,6 +20,11 @@
   --pw-accent-ink: #111111;
   --pw-accent-ink-contrast: #ffffff;
 
+  --pw-logo-p: #111111;
+  --pw-logo-w: #64748b;
+  --pw-logo-patch-bg: #e7e2d8;
+  --pw-logo-patch-line: #111111;
+
   /* Security Status Accents (Strictly semantic) */
   --pw-critical: #dc2626;
   --pw-critical-bg: rgba(220, 38, 38, 0.08);
@@ -64,6 +69,11 @@
   --pw-accent-ink: #f5f5f5;
   --pw-accent-ink-contrast: #0a0a0a;
 
+  --pw-logo-p: #ffffff;
+  --pw-logo-w: #b4bcc8;
+  --pw-logo-patch-bg: #ece5d5;
+  --pw-logo-patch-line: #111111;
+
   --pw-critical: #ef4444;
   --pw-critical-bg: rgba(239, 68, 68, 0.12);
   --pw-critical-border: rgba(239, 68, 68, 0.3);
@@ -96,6 +106,10 @@
     --pw-border-strong: #363636;
     --pw-accent-ink: #f5f5f5;
     --pw-accent-ink-contrast: #0a0a0a;
+    --pw-logo-p: #ffffff;
+    --pw-logo-w: #b4bcc8;
+    --pw-logo-patch-bg: #ece5d5;
+    --pw-logo-patch-line: #111111;
     --pw-critical: #ef4444;
     --pw-critical-bg: rgba(239, 68, 68, 0.12);
     --pw-critical-border: rgba(239, 68, 68, 0.3);

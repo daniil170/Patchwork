@@ -12,7 +12,7 @@ export function Navbar() {
             href="/"
             className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pw-text)]"
           >
-            <PatchworkLogo size={22} withWordmark />
+            <PatchworkLogo size={26} withWordmark />
           </Link>
           <Badge tone="neutral" className="hidden sm:inline-flex">
             GenHacks

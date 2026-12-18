@@ -416,7 +416,7 @@ export function PatchworkStudio({ initialScenarioId }: PatchworkStudioProps) {
                 className="h-3.5 w-3.5 text-[var(--pw-text-secondary)]"
                 aria-hidden="true"
               />
-              <PatchworkLogo size={20} withWordmark />
+              <PatchworkLogo size={24} withWordmark />
             </Link>
             <span className="hidden h-4 w-px bg-[var(--pw-border)] sm:inline-block" />
             <span className="hidden font-mono text-[11px] text-[var(--pw-text-secondary)] sm:inline">

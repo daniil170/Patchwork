@@ -1,13 +1,22 @@
 "use client";
 
-import { useState, type DragEvent } from "react";
+import {
+  forwardRef,
+  useImperativeHandle,
+  useState,
+  type DragEvent,
+} from "react";
 import { FilePlus2, Play, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
-interface DraftFile {
+export interface DraftFile {
   path: string;
   content: string;
+}
+
+export interface CustomCodePanelHandle {
+  submit: () => void;
 }
 
 interface CustomCodePanelProps {
@@ -34,10 +43,10 @@ export async function POST(request: Request) {
   },
 ];
 
-export function CustomCodePanel({
-  isAnalyzing,
-  onRunCustomAudit,
-}: CustomCodePanelProps) {
+export const CustomCodePanel = forwardRef<
+  CustomCodePanelHandle,
+  CustomCodePanelProps
+>(function CustomCodePanel({ isAnalyzing, onRunCustomAudit }, ref) {
   const [files, setFiles] = useState<DraftFile[]>(DEFAULT_CUSTOM_FILES);
   const [activeIndex, setActiveIndex] = useState(0);
   const [jsonMode, setJsonMode] = useState(false);
@@ -60,7 +69,11 @@ export function CustomCodePanel({
           const parsed = JSON.parse(text);
           if (Array.isArray(parsed)) {
             for (const item of parsed) {
-              if (item && typeof item.path === "string" && typeof item.content === "string") {
+              if (
+                item &&
+                typeof item.path === "string" &&
+                typeof item.content === "string"
+              ) {
                 loaded.push({ path: item.path, content: item.content });
               }
             }
@@ -95,7 +108,9 @@ export function CustomCodePanel({
       try {
         const parsed = JSON.parse(jsonText);
         if (!Array.isArray(parsed) || parsed.length === 0) {
-          setErrorMsg('Expected a non-empty JSON array of { "path", "content" }.');
+          setErrorMsg(
+            'Expected a non-empty JSON array of { "path", "content" }.'
+          );
           return;
         }
         const valid = parsed.filter(
@@ -105,7 +120,9 @@ export function CustomCodePanel({
             typeof item.content === "string"
         );
         if (valid.length === 0) {
-          setErrorMsg('Each JSON item must include string "path" and "content".');
+          setErrorMsg(
+            'Each JSON item must include string "path" and "content".'
+          );
           return;
         }
         onRunCustomAudit(valid, "Custom JSON Bundle");
@@ -123,8 +140,12 @@ export function CustomCodePanel({
     onRunCustomAudit(cleaned, "Custom Workspace");
   };
 
+  useImperativeHandle(ref, () => ({
+    submit: handleSubmit,
+  }));
+
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-[var(--pw-text)]">
@@ -136,21 +157,19 @@ export function CustomCodePanel({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (!jsonMode) {
-                setJsonText(JSON.stringify(files, null, 2));
-              }
-              setJsonMode(!jsonMode);
-              setErrorMsg(null);
-            }}
-            className="rounded-lg border border-[var(--pw-border)] bg-[var(--pw-bg-subtle)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--pw-text-secondary)] transition-colors hover:text-[var(--pw-text)] cursor-pointer"
-          >
-            {jsonMode ? "Switch to File Editor" : "Paste JSON Bundle"}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!jsonMode) {
+              setJsonText(JSON.stringify(files, null, 2));
+            }
+            setJsonMode(!jsonMode);
+            setErrorMsg(null);
+          }}
+          className="cursor-pointer rounded-lg border border-[var(--pw-border)] bg-[var(--pw-bg-subtle)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--pw-text-secondary)] transition-colors hover:text-[var(--pw-text)]"
+        >
+          {jsonMode ? "Switch to File Editor" : "Paste JSON Bundle"}
+        </button>
       </div>
 
       {/* Dropzone */}
@@ -165,7 +184,7 @@ export function CustomCodePanel({
           "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-5 text-center transition-colors",
           isDragging
             ? "border-[var(--pw-text)] bg-[var(--pw-bg-subtle)]"
-            : "border-[var(--pw-border-strong)] bg-[var(--pw-bg)]"
+            : "border-[var(--pw-border-strong)] bg-[var(--pw-bg-elevated)]"
         )}
       >
         <Upload
@@ -195,10 +214,10 @@ export function CustomCodePanel({
           spellCheck={false}
           aria-label="JSON file bundle input"
           placeholder='[{"path": "src/api.ts", "content": "..."}]'
-          className="w-full rounded-xl border border-[var(--pw-border)] bg-[var(--pw-bg)] p-3 font-mono text-xs text-[var(--pw-text)] focus:border-[var(--pw-border-strong)] focus:outline-none"
+          className="w-full rounded-xl border border-[var(--pw-border)] bg-[var(--pw-bg-elevated)] p-3 font-mono text-xs text-[var(--pw-text)] focus:border-[var(--pw-border-strong)] focus:outline-none"
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-[var(--pw-border)] bg-[var(--pw-bg)]">
+        <div className="overflow-hidden rounded-xl border border-[var(--pw-border)] bg-[var(--pw-bg-elevated)]">
           {/* File Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--pw-border)] bg-[var(--pw-bg-subtle)] px-2 py-1.5">
             {files.map((file, idx) => (
@@ -214,7 +233,7 @@ export function CustomCodePanel({
                 <button
                   type="button"
                   onClick={() => setActiveIndex(idx)}
-                  className="truncate max-w-[160px] cursor-pointer"
+                  className="max-w-[160px] cursor-pointer truncate"
                 >
                   {file.path || `file-${idx + 1}.ts`}
                 </button>
@@ -227,7 +246,7 @@ export function CustomCodePanel({
                       setFiles(next);
                       setActiveIndex(Math.max(0, safeIndex - 1));
                     }}
-                    className="text-[var(--pw-text-tertiary)] hover:text-[var(--pw-critical)] cursor-pointer"
+                    className="cursor-pointer text-[var(--pw-text-tertiary)] hover:text-[var(--pw-critical)]"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -247,7 +266,7 @@ export function CustomCodePanel({
                 ]);
                 setActiveIndex(files.length);
               }}
-              className="ml-1 inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] text-[var(--pw-text-secondary)] hover:bg-[var(--pw-bg-elevated)] hover:text-[var(--pw-text)] cursor-pointer"
+              className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] text-[var(--pw-text-secondary)] hover:bg-[var(--pw-bg-elevated)] hover:text-[var(--pw-text)]"
             >
               <FilePlus2 className="h-3 w-3" aria-hidden="true" />
               Add file
@@ -289,15 +308,11 @@ export function CustomCodePanel({
       )}
 
       <div className="flex justify-end">
-        <Button
-          onClick={handleSubmit}
-          disabled={isAnalyzing}
-          className="gap-2"
-        >
+        <Button onClick={handleSubmit} disabled={isAnalyzing} className="gap-2">
           <Play className="h-3.5 w-3.5" aria-hidden="true" />
-          {isAnalyzing ? "Analyzing..." : "Запустить аудит"}
+          {isAnalyzing ? "Auditing..." : "Run Audit"}
         </Button>
       </div>
     </div>
   );
-}
+});

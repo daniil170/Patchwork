@@ -12,6 +12,7 @@ import {
   type Edge,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { cn } from "@/lib/utils";
 import type { DependencyGraph } from "@/types/patchwork";
 import { ModuleNode, type PatchworkFlowNode } from "./ModuleNode";
 
@@ -23,12 +24,18 @@ interface InnerGraphProps {
   graph: DependencyGraph;
   selectedFileId: string | null;
   onSelectFile: (fileId: string) => void;
+  isScanning?: boolean;
+  scanningNodeIndex?: number;
+  className?: string;
 }
 
 function InnerModuleGraph({
   graph,
   selectedFileId,
   onSelectFile,
+  isScanning = false,
+  scanningNodeIndex = -1,
+  className,
 }: InnerGraphProps) {
   const { fitView } = useReactFlow();
 
@@ -47,15 +54,20 @@ function InnerModuleGraph({
   );
 
   const flowNodes: PatchworkFlowNode[] = useMemo(() => {
-    return graph.nodes.map((node) => {
+    return graph.nodes.map((node, index) => {
       const isSelected = node.id === selectedFileId;
       const isBlastImpacted = blastSet.has(node.id);
       const isDependencyOfSelected = depsSet.has(node.id);
       const isDimmed =
+        !isScanning &&
         Boolean(selectedFileId) &&
         !isSelected &&
         !isBlastImpacted &&
         !isDependencyOfSelected;
+
+      const isScanningActive = isScanning && index === scanningNodeIndex;
+      const isScanningQueued =
+        isScanning && scanningNodeIndex >= 0 && index > scanningNodeIndex;
 
       return {
         id: node.id,
@@ -67,10 +79,19 @@ function InnerModuleGraph({
           isBlastImpacted,
           isDependencyOfSelected,
           isDimmed,
+          isScanningActive,
+          isScanningQueued,
         },
       };
     });
-  }, [graph.nodes, selectedFileId, blastSet, depsSet]);
+  }, [
+    graph.nodes,
+    selectedFileId,
+    blastSet,
+    depsSet,
+    isScanning,
+    scanningNodeIndex,
+  ]);
 
   const flowEdges: Edge[] = useMemo(() => {
     return graph.edges.map((edge) => {
@@ -81,17 +102,19 @@ function InnerModuleGraph({
           (blastSet.has(edge.source) &&
             (blastSet.has(edge.target) || edge.target === selectedFileId)));
 
-      const strokeColor = edge.isCycle
-        ? "var(--pw-critical)"
-        : touchesSelected
-          ? "var(--pw-text)"
-          : "var(--pw-border-strong)";
+      const strokeColor = isScanning
+        ? "var(--pw-border-strong)"
+        : edge.isCycle
+          ? "var(--pw-critical)"
+          : touchesSelected
+            ? "var(--pw-text)"
+            : "var(--pw-border-strong)";
 
       return {
         id: edge.id,
         source: edge.source,
         target: edge.target,
-        animated: edge.isCycle || touchesSelected,
+        animated: isScanning || edge.isCycle || touchesSelected,
         markerEnd: {
           type: MarkerType.ArrowClosed,
           width: 15,
@@ -102,12 +125,15 @@ function InnerModuleGraph({
           stroke: strokeColor,
           strokeWidth: edge.isCycle ? 2 : touchesSelected ? 1.8 : 1.25,
           strokeDasharray: edge.isCycle ? "5 4" : undefined,
-          opacity:
-            selectedFileId && !touchesSelected && !edge.isCycle ? 0.35 : 0.95,
+          opacity: isScanning
+            ? 0.7
+            : selectedFileId && !touchesSelected && !edge.isCycle
+              ? 0.35
+              : 0.95,
         },
       };
     });
-  }, [graph.edges, selectedFileId, blastSet]);
+  }, [graph.edges, selectedFileId, blastSet, isScanning]);
 
   const nodeSignature = graph.nodes.map((n) => n.id).join(",");
 
@@ -119,7 +145,12 @@ function InnerModuleGraph({
   }, [fitView, nodeSignature]);
 
   return (
-    <div className="relative h-[360px] w-full bg-[var(--pw-bg)] sm:h-[440px] lg:h-[560px]">
+    <div
+      className={cn(
+        "relative h-[360px] w-full bg-[var(--pw-bg)] sm:h-[440px] lg:h-full",
+        className
+      )}
+    >
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
@@ -140,10 +171,7 @@ function InnerModuleGraph({
           size={1}
           color="var(--pw-border-strong)"
         />
-        <Controls
-          showInteractive={false}
-          className="pw-flow-controls"
-        />
+        <Controls showInteractive={false} className="pw-flow-controls" />
       </ReactFlow>
 
       {/* Graph Legend */}

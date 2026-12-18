@@ -1,20 +1,18 @@
 "use client";
 
-import { ArrowDownRight, MousePointerClick, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, MousePointerClick, ShieldCheck } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Badge } from "@/components/ui/Badge";
 
+const quickScenarios = [
+  { id: "ecommerce-checkout", label: "E-Commerce Checkout" },
+  { id: "auth-middleware", label: "Auth Middleware" },
+  { id: "ai-saas-starter", label: "AI SaaS Starter" },
+];
+
 export function Hero() {
   const prefersReducedMotion = useReducedMotion();
-
-  const scrollToStudio = () => {
-    const el = document.getElementById("studio");
-    if (!el) return;
-    el.scrollIntoView({
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-      block: "start",
-    });
-  };
 
   return (
     <section className="relative overflow-hidden border-b border-[var(--pw-border)]">
@@ -45,34 +43,39 @@ export function Hero() {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={scrollToStudio}
-              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--pw-accent-ink)] px-5 text-sm font-medium text-[var(--pw-accent-ink-contrast)] shadow-[var(--pw-shadow-sm)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pw-text)]"
+            <Link
+              href="/studio"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--pw-accent-ink)] px-5 text-sm font-medium text-[var(--pw-accent-ink-contrast)] shadow-[var(--pw-shadow-sm)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pw-text)]"
             >
-              Open Live Audit Studio
-              <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+              Launch Studio
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
             <a
               href="#how-it-works"
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pw-border)] bg-[var(--pw-bg-elevated)] px-5 text-sm font-medium text-[var(--pw-text)] shadow-[var(--pw-shadow-sm)] transition-colors hover:border-[var(--pw-border-strong)] hover:bg-[var(--pw-bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pw-text)]"
             >
-              <ShieldCheck className="h-4 w-4 text-[var(--pw-safe)]" aria-hidden="true" />
+              <ShieldCheck
+                className="h-4 w-4 text-[var(--pw-safe)]"
+                aria-hidden="true"
+              />
               How It Works
             </a>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--pw-border)] bg-[var(--pw-bg-elevated)]/90 px-3 py-1.5 text-xs text-[var(--pw-text-secondary)] shadow-[var(--pw-shadow-sm)]">
-            <MousePointerClick
-              className="h-3.5 w-3.5 shrink-0 text-[var(--pw-text)]"
-              aria-hidden="true"
-            />
-            <span>
-              <strong className="font-medium text-[var(--pw-text)]">
-                Try live demo in 1 click
-              </strong>{" "}
-              — switch 3 real-world scenarios or drop your own `.ts` files below.
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--pw-border)] bg-[var(--pw-bg-elevated)]/90 px-3 py-2 text-xs text-[var(--pw-text-secondary)] shadow-[var(--pw-shadow-sm)]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--pw-text)]">
+              <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
+              Try live demo in 1 click:
             </span>
+            {quickScenarios.map((item) => (
+              <Link
+                key={item.id}
+                href={`/studio?scenario=${item.id}`}
+                className="rounded-md border border-[var(--pw-border)] bg-[var(--pw-bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--pw-text-secondary)] transition-colors hover:border-[var(--pw-border-strong)] hover:text-[var(--pw-text)]"
+              >
+                {item.label}
+              </Link>
+            ))}
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-2">
